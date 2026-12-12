@@ -102,7 +102,7 @@ class CalendarServiceImplTest {
         calendarService = new CalendarServiceImpl(
                 new RoommateCalendarCategoryServiceImpl(roommateCalendarCategoryRepository),
                 new RoommateCalendarServiceImpl(roommateCalendarRepository),
-                new RoommateCalendarMemberServiceImpl(roommateCalendarMemberRepository),
+                new RoommateCalendarMemberServiceImpl(roommateCalendarMemberRepository, eventPublisher),
                 new RepeatRoommateCalendarServiceImpl(repeatRoommateCalendarRepository),
                 eventPublisher,
                 new ExcludeRoommateCalendarServiceImpl(excludeRoommateCalendarRepository)
@@ -415,11 +415,14 @@ class CalendarServiceImplTest {
         );
         given(roommateCalendarRepository.findDailyCalendarList(myRoommate.getId(), from, to))
                 .willReturn(List.of(basicCalendar, repeatCalendar));
+        given(memberRepository.findAllWithNameRowById(List.of(requesterId, requesteeId)))
+                .willReturn(List.of(new MemberWithNameRow(requesterId, "요청자"),
+                        new MemberWithNameRow(requesteeId, "요청받은 사람")));
         given(roommateCalendarMemberRepository.findDailyCalendarMembers(List.of(100L, 200L)))
                 .willReturn(List.of(
-                        new DailyCalendarMemberRow(100L, requesterId, "요청자"),
-                        new DailyCalendarMemberRow(200L, requesterId, "요청자"),
-                        new DailyCalendarMemberRow(200L, requesteeId, "요청받은 사람")
+                        new DailyCalendarMemberRow(100L, requesterId),
+                        new DailyCalendarMemberRow(200L, requesterId),
+                        new DailyCalendarMemberRow(200L, requesteeId)
                 ));
         given(excludeRoommateCalendarRepository.findRepeatCalendarExcludes(List.of(300L))).willReturn(List.of());
 
@@ -481,10 +484,13 @@ class CalendarServiceImplTest {
         );
         given(roommateCalendarRepository.findDailyCalendarList(myRoommate.getId(), from, to))
                 .willReturn(List.of(replacementCalendar, repeatCalendar));
+        given(memberRepository.findAllWithNameRowById(List.of(requesterId, requesteeId)))
+                .willReturn(List.of(new MemberWithNameRow(requesterId, "요청자"),
+                        new MemberWithNameRow(requesteeId, "요청받은 사람")));
         given(roommateCalendarMemberRepository.findDailyCalendarMembers(List.of(201L, 200L)))
                 .willReturn(List.of(
-                        new DailyCalendarMemberRow(201L, requesterId, "요청자"),
-                        new DailyCalendarMemberRow(200L, requesteeId, "요청받은 사람")
+                        new DailyCalendarMemberRow(201L, requesterId),
+                        new DailyCalendarMemberRow(200L, requesteeId)
                 ));
         given(excludeRoommateCalendarRepository.findRepeatCalendarExcludes(List.of(300L)))
                 .willReturn(List.of(new RepeatCalendarExcludeRow(300L, LocalDateTime.of(2026, 7, 12, 14, 0))));
@@ -523,7 +529,7 @@ class CalendarServiceImplTest {
         given(roommateCalendarRepository.findDailyCalendarList(myRoommate.getId(), from, to))
                 .willReturn(List.of(repeatCalendar));
         given(roommateCalendarMemberRepository.findDailyCalendarMembers(List.of(200L)))
-                .willReturn(List.of(new DailyCalendarMemberRow(200L, requesteeId, "요청받은 사람")));
+                .willReturn(List.of(new DailyCalendarMemberRow(200L, requesteeId)));
         given(excludeRoommateCalendarRepository.findRepeatCalendarExcludes(List.of(300L))).willReturn(List.of());
 
         // When
@@ -1309,8 +1315,8 @@ class CalendarServiceImplTest {
 
     private MyRoommate myRoommate(Long id, Long requesterId, Long requesteeId) {
         RoommateMatchingRequired matchingRequired = RoommateMatchingRequired.builder()
-                .requester(member(requesterId))
-                .requestee(member(requesteeId))
+                .requesterId(requesterId)
+                .requesteeId(requesteeId)
                 .status(RoommateRequiredStatus.ACCEPTED)
                 .build();
 
